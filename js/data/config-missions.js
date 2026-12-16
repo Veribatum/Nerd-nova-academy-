@@ -1,6 +1,6 @@
 const shared = {
   track:'RHEL', level:'Technician', minutes:'12–18', skills:['Linux','Networking'], xp:350,
-  parameters:'Browser-only RHEL configuration lab · Vim basics trainer · fictional addresses · backup and diff required',
+  parameters:'Browser-only RHEL configuration lab · Vim basics trainer · isolated lab addresses · backup and diff required',
   tools:['RHEL terminal','Vim basics trainer','Simulated filesystem','Backup and diff','Interactive topology'],
   objectives:['Inspect the fault and preserve the original file','Edit, save and compare a justified configuration change','Apply where required and verify the resulting behavior']
 };
