@@ -8,7 +8,7 @@ import { MISSIONS, missionById, GALLERY } from './data/missions.js?v=1.4.20';
 import { CREW, crewById, photoUnlocked } from './data/crew.js?v=1.4.14';
 import { createSimulation, restoreSimulation, runCommand, verifySimulation, applyCamera } from './sim/engine.js?v=1.4.14';
 import { createPcap } from './sim/pcap.js?v=1.4.14';
-import * as screens from './ui/screens.js?v=1.4.23';
+import * as screens from './ui/screens.js?v=1.4.24';
 import { h, icon, download, dateLabel } from './ui/utils.js?v=1.4.14';
 
 const $ = id => document.getElementById(id);
@@ -157,6 +157,7 @@ async function startVM(m) {
   await busy(async () => {
     await companion.probe();
     if (!companion.vm?.running || !companion.token || !companion.lab?.installed) { needsSetup = true; return; }
+    if (Array.isArray(companion.lab.missions) && !companion.lab.missions.includes(m.id)) { throw Error('The Vehicle Node mission controller needs updating. Download the latest Academy ZIP and rerun companion/setup-lab.bat before deploying this operation.'); }
     const deployment = await companion.operate('deploy', m.id);
     const current = store.data.current;
     if (current?.mission === m.id && current.mode === 'vm' && current.snapshot?.remoteAttempt === deployment.attempt && !current.finished) ctx.active = loadActive(m.id);
