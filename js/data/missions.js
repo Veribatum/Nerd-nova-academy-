@@ -46,7 +46,7 @@ export const MISSIONS = [
   { id: 'route', number: '04', title: 'Route to Nowhere', short: 'Local traffic is fine. Shore isn’t.',
     track: 'RHEL', skills: ['Linux', 'Networking'], level: 'Technician', minutes: '12–18', xp: 350,
     location: 'Rapscallion / Surface relay console', watch: '1200 · Relay verification',
-    situation: 'Local console traffic works, but a test service at the fictional surface relay never responds. The node has more than one route; a blanket default-route change would affect other traffic.',
+    situation: 'Local console traffic works, but a test service at the surface relay never responds. The node has more than one route; a blanket default-route change would affect other traffic.',
     intel: ['Local interface: enp0s8, 198.51.100.10/24.', 'Approved surface-relay gateway: 198.51.100.1.', 'Surface-relay test target: 203.0.113.20 in 203.0.113.0/24.'],
     orders: 'Inspect the route actually selected for the shore target. Repair only the incorrect specific route and verify the local and remote paths.',
     parameters: 'One static-route fault · keep the default route · fictional documentation addresses',
