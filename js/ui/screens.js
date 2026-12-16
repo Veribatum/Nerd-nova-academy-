@@ -1,11 +1,11 @@
-import { liveLabState } from '../lab/companion.js?v=1.4.14';
+import { liveLabState } from '../lab/companion.js?v=1.4.20';
 import { crewArt, novaWorkScene, NOVA_WORK_ART } from './work-mode.js?v=1.4.17';
 import { isConfigMission, configChecks } from '../sim/config.js?v=1.4.14';
 import { configEditor } from './config-editor.js?v=1.4.14';
 import { CREW, crewForMission, photoUnlocked } from '../data/crew.js?v=1.4.14';
 import { crewRoster, crewDeck } from './crew-screens.js?v=1.4.14';
 import { isWifiMission, wifiChecks } from '../sim/wifi.js?v=1.4.14';
-import { MISSIONS, missionById, GALLERY, RANKS, rankFor, MEDALS } from '../data/missions.js?v=1.4.14';
+import { MISSIONS, missionById, GALLERY, RANKS, rankFor, MEDALS } from '../data/missions.js?v=1.4.20';
 import { MANUAL } from '../data/manual.js?v=1.4.16';
 import { realLabFor } from '../data/real-labs.js?v=1.4.16';
 import { xpTotal, achievements } from '../core/progress.js?v=1.4.14';
@@ -39,6 +39,7 @@ export function operations(ctx) {
   return `<div class="page-heading"><div class="eyebrow">RAPSCALLION / WATCH ROTATION</div><h1>ACTIVE OPERATIONS<span class="accent">.</span></h1><p>Read the brief. Work the evidence. Get the ship back on station.</p></div><div class="filter-bar" aria-label="Mission discipline">${tracks.map(t => `<button data-action="filter" data-value="${h(t)}" class="filter ${ctx.ui.filter === t ? 'active' : ''}">${h(t)}</button>`).join('')}</div><div class="mission-grid">${list.map(m => missionCard(m, ctx.store.data)).join('')}</div><div class="quiet-note">${icon('shield', 17)} Operations use isolated training environments. Simulator and verified VM rewards are recorded separately. Replays sharpen skills without farming XP.</div>`;
 }
 function realToolsPanel(m) {
+  if (m.vm && m.id !== 'rhel-link') return `<section class="panel" style="margin:18px 0"><div class="eyebrow">LIVE RHEL VM AVAILABLE</div><h2>Isolated mission fault</h2><p>Deploy the specific fault to the Vehicle Node, repair it in your real SSH terminal, and run independent VM verification.</p></section>`;
   const lab = realLabFor(m.id);
   if (!lab) return `<section class="panel" style="margin:18px 0"><div class="eyebrow">WORKSTATION CAPABILITIES</div><h2>Browser simulation only</h2><p>These are modeled commands in a stateful browser scenario, not commands executed on your actual RHEL VM or physical network hardware. This mission does not currently have live verification.</p><a class="text-link" href="#/manual">Look up commands in the Field Manual</a></section>`;
   return `<section class="panel" style="margin:18px 0"><div class="eyebrow">${h(lab.status)}</div><h2>Hands-on: ${h(lab.tool)}</h2><p>${h(lab.setup)}</p><details><summary>Open actual-tool exercise and setup</summary><ol style="padding-left:22px">${lab.steps.map(([name,desc])=>`<li style="margin:12px 0"><b>${h(name)}</b><p>${h(desc)}</p></li>`).join('')}</ol>${lab.note?`<p>${h(lab.note)}</p>`:''}</details><p class="small muted">External work is not automatically graded. The browser simulation remains optional practice, not a substitute for the real tool.</p><a class="text-link" href="#/manual">Command reference in Field Manual</a></section>`;
@@ -81,6 +82,29 @@ export function workstation(ctx, m) {
   const canVerify = !ctx.busy && (mode !== 'vm' || liveLabState(ctx.companion, active.remoteAttempt) === 'active');
   return `<div class="operation-top"><div><a class="back-link" href="#/briefing/${m.id}">${icon('back', 15)} Mission briefing</a><div class="eyebrow">ON STATION / OPERATION ${m.number}</div><h1>${h(m.title)}</h1></div><div class="tags">${tag(mode === 'vm' ? 'REAL VM / VERIFIED EVIDENCE' : 'STATEFUL SIMULATOR', mode === 'vm' ? 'gold' : '')}${tag(`${mode === 'vm' ? m.vmXp : m.xp} XP`)}</div></div><div class="workstation"><aside class="mission-sidebar"><div class="side-nova"><img src="${crewArt(ctx, crew, crew.portrait, 'mission')}" alt="${crew.name} on comms" width="1122" height="1402"><span>${crew.name.toUpperCase()} / LINK ACTIVE</span></div><div class="side-comms"><div class="eyebrow">${hints ? `${crew.name.toUpperCase()} / HINT ${hints}` : crew.name.toUpperCase() + ' / YOUR WATCH'}</div><p>“${h(hints ? m.hints[Math.min(hints - 1, m.hints.length - 1)] : (m.comms ?? (ctx.ui.workMode ? m.orders : m.nova)))}”</p><button class="text-link" data-action="hint">${m.id === 'rhel-link' && hints === 2 ? 'Reveal exact repair (walkthrough)' : hints >= m.hints.length ? 'Repeat guidance' : `Ask ${crew.name} for a hint`} ${icon('radio', 15)}</button></div><section class="side-objectives"><div class="eyebrow">SUCCESS CRITERIA</div>${missionObjectives(m, s, mode, ctx.ui.checks)}</section><div class="side-controls"><button class="button primary full" data-action="verify" ${canVerify ? '' : 'disabled'}>${icon('shield', 18)} ${ctx.busy ? 'Checking…' : mode === 'vm' ? 'Verify real VM' : 'Verify repair'}</button><button class="button ghost full" data-action="reset-mission">${icon('reset', 16)} ${mode === 'vm' ? 'Reset isolated lab' : 'Reset this attempt'}</button></div></aside><section class="workbench"><div class="tool-tabs" role="tablist" aria-label="Investigation tools">${tabs.map(([id, text]) => `<button role="tab" aria-selected="${tool === id}" class="${tool === id ? 'active' : ''}" data-action="tool" data-tool="${id}">${text}</button>`).join('')}</div><div class="tool-body ${tool === 'terminal' ? 'terminal-body' : ''}">${tool === 'terminal' ? terminalView(s) : tool === 'map' ? mapView(ctx, s) : tool === 'packets' ? packetView(ctx, s) : tool === 'camera' ? cameraView(s) : tool === 'manual' ? manualLookup(ctx) : tool === 'notes' ? `<div class="eyebrow">YOUR INVESTIGATION LOG</div><h3>Write the reasoning.</h3><label class="notes-label" for="watch-notes">Optional. What did you observe? What do you think caused it? How will you verify?</label><textarea id="watch-notes" rows="12" placeholder="Observation → hypothesis → controlled change → verification">${h(s?.notes || active.notes || '')}</textarea><p class="small muted">Notes save automatically when you leave this field. Keep watch notes focused on this isolated training environment.</p>` : liveLab(ctx)}</div>${ctx.ui.checks ? `<div class="verification-results" role="status"><div class="eyebrow">VERIFICATION REPORT</div>${ctx.ui.checks.map(([label, pass]) => `<div class="check-result ${pass ? 'pass' : 'fail'}"><span>${pass ? icon('check', 15) : icon('close', 15)}</span>${h(label)}</div>`).join('')}<p>Review the failed check. Change one thing, then verify again.</p></div>` : ''}<div class="bench-foot"><span>${icon('lock', 14)} ${mode === 'vm' ? 'Dedicated namespace · host NICs protected' : 'No commands execute on your computer'}</span><button class="text-link" data-action="mission-guide">Mission command guide ${icon('arrow', 15)}</button></div></section></div>`;
 }
+function vmMissionGuide(id) {
+  const guides = {
+    route: {
+      title: 'Route to Nowhere — real RHEL routing',
+      inspect: 'sudo ip -n nn-academy route\nsudo ip -n nn-academy route get 203.0.113.20\nsudo ip netns exec nn-academy ping -c 3 198.51.100.1',
+      explanation: 'Local relay 198.51.100.1 is reachable. The more-specific route to the shore test subnet points to the wrong next hop. Use the approved gateway in the mission intelligence.',
+      repair: 'sudo ip -n nn-academy route replace 203.0.113.0/24 via 198.51.100.1 dev lab0\nsudo ip netns exec nn-academy ping -c 3 203.0.113.20'
+    },
+    arp: {
+      title: 'Ghost in the Wire — real kernel ARP cache',
+      inspect: 'sudo ip -n nn-academy neigh show\nsudo ip -n nn-peer link show dev lab0\nsudo ip netns exec nn-academy ping -c 3 192.0.2.9',
+      explanation: 'Compare the permanent neighbor entry with the real MAC on nn-peer. A permanent ARP entry cannot update automatically.',
+      repair: 'sudo ip -n nn-academy neigh del 192.0.2.9 dev lab0\nsudo ip netns exec nn-academy ping -c 3 192.0.2.9\nsudo ip -n nn-academy neigh show 192.0.2.9'
+    },
+    'config-hosts': {
+      title: 'Known by Name — real namespace host resolution',
+      inspect: 'sudo cat /etc/netns/nn-academy/hosts\nsudo ip netns exec nn-academy getent hosts relay.rapscallion.test\nsudo ip netns exec nn-academy ping -c 3 192.0.2.42',
+      explanation: 'The namespace-specific hosts file references the retired relay. Preserve the localhost entries and make a backup before editing the mapping.',
+      repair: 'sudo cp /etc/netns/nn-academy/hosts /etc/netns/nn-academy/hosts.bak\nsudo vim /etc/netns/nn-academy/hosts\nsudo diff -u /etc/netns/nn-academy/hosts.bak /etc/netns/nn-academy/hosts\nsudo ip netns exec nn-academy getent hosts relay.rapscallion.test\nsudo ip netns exec nn-academy ping -c 3 relay.rapscallion.test'
+    }
+  };
+  return guides[id];
+}
 function liveLab(ctx) {
   const state = liveLabState(ctx.companion, ctx.active.remoteAttempt);
   const expiresAt = ctx.companion.lab?.expiresAt;
@@ -91,16 +115,19 @@ function liveLab(ctx) {
     expired: ['LAB EXPIRED', 'The 45-minute lease ended. Redeploy the training network and keep your current SSH session.'],
     active: ['LAB ACTIVE', expiresAt ? `Lease ends at ${new Date(expiresAt * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} local time.` : 'The companion confirmed this attempt.']
   }[state];
-  return `<div class="tool-title"><div><div class="eyebrow">DESKTOP / LIVE RHEL MISSION</div><h3>Vehicle Node training lab</h3></div>${tag(ctx.busy ? 'CHECKING…' : label, 'gold')}</div>
-<div class="notice" role="status"><p>${h(description)}</p><div class="dialog-actions"><button class="button ghost" data-action="refresh-lab" ${ctx.busy ? 'disabled' : ''}>Check lab status</button>
-${state !== 'active' ? `<button class="button secondary" data-action="deploy-vm" data-mission="rhel-link" ${ctx.busy ? 'disabled' : ''}>${state === 'changed' ? 'Open current attempt' : 'Redeploy training lab'}</button>` : ''}</div></div>
-<div class="live-step"><span>01</span><div><h4>Connect to the Vehicle Node</h4><div class="copy-line"><code>ssh -p 2224 jamean@127.0.0.1</code><button data-action="copy-ssh" aria-label="Copy SSH command">${icon('orders', 17)}</button></div><p class="small muted">Run this in Windows PowerShell. If you are already at the nova-academy shell, continue there.</p></div></div>
-<div class="live-step"><span>02</span><div><h4>Find the shuttle interface</h4><pre class="code-box">sudo ip netns list
+  const guide = vmMissionGuide(ctx.active.mission);
+  const missionSteps = guide ? `<div class="live-step"><span>02</span><div><h4>${h(guide.title)}</h4><pre class="code-box">${h(guide.inspect)}</pre><p>${h(guide.explanation)}</p></div></div>
+<div class="live-step"><span>03</span><div><h4>Repair and verify</h4><pre class="code-box">${h(guide.repair)}</pre><p>Test the result, then select <b>Verify real VM</b> for an independent check.</p></div></div>` : `<div class="live-step"><span>02</span><div><h4>Find the shuttle interface</h4><pre class="code-box">sudo ip netns list
 sudo ip -n nn-academy -br address</pre><p>Look for <code>nn-academy</code> in the first result. If it is missing or you see <b>Cannot open network namespace</b>, check lab status above and redeploy as needed.</p><p>The shuttle interface is <code>lab0</code>, displayed as <code>lab0@if4</code> on some systems. <code>@if4</code> is the peer reference, not part of its name. <b>Every ip command below must use <code>-n nn-academy</code></b>; otherwise Linux searches the default network instead.</p><pre class="code-box">sudo ip -n nn-academy link show dev lab0
 sudo ip -n nn-academy route
 sudo ip netns exec nn-academy ping -c 3 192.0.2.9</pre><p class="small muted">The <code>-n nn-academy</code> option directs ip commands to the training network. <code>ip netns exec</code> runs a program such as ping in that network.</p><button class="text-link" data-action="link-triage">Read the interface flags in the Field Manual ${icon('arrow', 15)}</button></div></div>
 <div class="live-step"><span>03</span><div><h4>Make one change and verify</h4><p>When <code>lab0</code> is administratively DOWN, enable it inside the mission namespace:</p><pre class="code-box">sudo ip -n nn-academy link set dev lab0 up
 sudo ip netns exec nn-academy ping -c 3 192.0.2.9</pre><p>Three replies confirm the route to the shuttle peer is responding. Then choose <b>Verify real VM</b> to check link state, the approved address, the connected route, three peer replies, and the protected management connection.</p></div></div>`;
+  return `<div class="tool-title"><div><div class="eyebrow">DESKTOP / LIVE RHEL MISSION</div><h3>Vehicle Node training lab</h3></div>${tag(ctx.busy ? 'CHECKING…' : label, 'gold')}</div>
+<div class="notice" role="status"><p>${h(description)}</p><div class="dialog-actions"><button class="button ghost" data-action="refresh-lab" ${ctx.busy ? 'disabled' : ''}>Check lab status</button>
+${state !== 'active' ? `<button class="button secondary" data-action="deploy-vm" data-mission="${ctx.active.mission}" ${ctx.busy ? 'disabled' : ''}>${state === 'changed' ? 'Open current attempt' : 'Redeploy training lab'}</button>` : ''}</div></div>
+<div class="live-step"><span>01</span><div><h4>Connect to the Vehicle Node</h4><div class="copy-line"><code>ssh -p 2224 jamean@127.0.0.1</code><button data-action="copy-ssh" aria-label="Copy SSH command">${icon('orders', 17)}</button></div><p class="small muted">Run this in Windows PowerShell. If you are already at the nova-academy shell, continue there.</p></div></div>
+${missionSteps}`;
 }
 export function debrief(ctx, m) {
   const crew = crewForMission(m);
