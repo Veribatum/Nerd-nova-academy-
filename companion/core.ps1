@@ -48,7 +48,9 @@ function Invoke-AcademyLab([string]$Operation, [string]$KeyPath, [string]$Missio
     $ssh = Join-Path $env:WINDIR 'System32\OpenSSH\ssh.exe'
     if (-not (Test-Path $ssh)) { throw 'Windows OpenSSH Client is required.' }
     if (-not (Test-Path $KeyPath)) { throw 'Run setup-lab.bat once to enroll this VM.' }
-    $result = Invoke-AcademyProcess $ssh @('-T', '-p', '2224', '-i', $KeyPath, '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=5', 'jamean@127.0.0.1', "academy $Operation $Mission")
+    if (@('rhel-link','route','arp','config-hosts') -cnotcontains $Mission) { throw 'Unsupported VM mission.' }
+    $remoteCommand = if ($Operation -ceq 'status') { 'academy status' } else { "academy $Operation $Mission" }
+    $result = Invoke-AcademyProcess $ssh @('-T', '-p', '2224', '-i', $KeyPath, '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=5', 'jamean@127.0.0.1', $remoteCommand)
     if ($result.ExitCode -eq 255) {
         if ($result.ErrorText -match 'Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED') {
             throw 'SSH host key verification failed for nova-academy. Check the saved host key against the Vehicle Node before reconnecting.'
