@@ -3,12 +3,12 @@ import { WORK_MODE_KEY, readWorkMode, crewArt } from './ui/work-mode.js?v=1.4.14
 import { editConfig } from './sim/config.js?v=1.4.14';
 import { ProgressStore, xpTotal } from './core/progress.js?v=1.4.14';
 import { CloudSync } from './core/sync.js?v=1.4.14';
-import { Companion, liveLabState, validVMReceipt } from './lab/companion.js?v=1.4.14';
-import { MISSIONS, missionById, GALLERY } from './data/missions.js?v=1.4.14';
+import { Companion, liveLabState, validVMReceipt } from './lab/companion.js?v=1.4.20';
+import { MISSIONS, missionById, GALLERY } from './data/missions.js?v=1.4.20';
 import { CREW, crewById, photoUnlocked } from './data/crew.js?v=1.4.14';
 import { createSimulation, restoreSimulation, runCommand, verifySimulation, applyCamera } from './sim/engine.js?v=1.4.14';
 import { createPcap } from './sim/pcap.js?v=1.4.14';
-import * as screens from './ui/screens.js?v=1.4.17';
+import * as screens from './ui/screens.js?v=1.4.20';
 import { h, icon, download, dateLabel } from './ui/utils.js?v=1.4.14';
 
 const $ = id => document.getElementById(id);
@@ -157,7 +157,7 @@ async function startVM(m) {
   await busy(async () => {
     await companion.probe();
     if (!companion.vm?.running || !companion.token || !companion.lab?.installed) { needsSetup = true; return; }
-    const deployment = await companion.operate('deploy');
+    const deployment = await companion.operate('deploy', m.id);
     const current = store.data.current;
     if (current?.mission === m.id && current.mode === 'vm' && current.snapshot?.remoteAttempt === deployment.attempt && !current.finished) ctx.active = loadActive(m.id);
     else {
@@ -184,14 +184,14 @@ async function verify() {
       const result = verifySimulation(active.snapshot); active.snapshot = result.state;
       ({ passed, evidence, checks } = result); checkpoint();
     } else {
-      const result = await companion.operate('verify').catch(async error => {
+      const result = await companion.operate('verify', mission.id).catch(async error => {
         await companion.probe();
         if (liveLabState(companion, active.remoteAttempt) !== 'active') ctx.ui.tool = 'live';
         throw error;
       });
-      const labels = { linkUp: 'Training link administratively UP', addressCorrect: 'Approved 192.0.2.10/30 address', routePresent: 'Connected peer route present', peerReachable: 'Three real peer replies', protectedUnchanged: 'Management networking unchanged' };
+      const labels = { linkUp: 'Training link UP', addressCorrect: 'Approved interface address', routePresent: 'Connected peer route', peerReachable: 'Peer reachable', localGateway: 'Local gateway reachable', specificRoute: 'Authorized next hop installed', remoteReachable: 'Shore test node reachable', defaultPreserved: 'Default route preserved', neighborCorrect: 'ARP MAC matches actual peer', backupPreserved: 'Original hosts file backed up', hostsMapping: 'Correct relay mapping', localhostPreserved: 'Localhost records preserved', nameResolved: 'Name resolves', protectedUnchanged: 'Management networking unchanged' };
       checks = Object.entries(labels).map(([key, label]) => [label, result.checks?.[key] === true]);
-      passed = validVMReceipt(result, active.remoteAttempt);
+      passed = validVMReceipt(result, active.remoteAttempt, mission.id);
       if (result.attempt !== active.remoteAttempt) {
         await companion.probe();
         ctx.ui.tool = 'live';
@@ -212,14 +212,14 @@ async function verify() {
 async function resetMission() {
   const active = ctx.active; if (!active) return;
   if (active.mode === 'vm') {
-    await busy(async () => { await companion.operate('reset'); store.abandon(active.attempt); ctx.active = null; go(`briefing/${active.mission}`); toast('Owned training namespaces removed. Management connection retained.'); });
+    await busy(async () => { await companion.operate('reset', active.mission); store.abandon(active.attempt); ctx.active = null; go(`briefing/${active.mission}`); toast('Owned training namespaces removed. Management connection retained.'); });
   } else {
     store.abandon(active.attempt); ctx.active = null;
     startSimulation(missionById(active.mission)); toast('Fresh fault deployed. Earlier attempt retained in your watch log.');
   }
 }
 async function cleanupVM() {
-  await busy(async () => { await companion.operate('reset');
+  await busy(async () => { await companion.operate('reset', ctx.active?.mission || companion.lab?.mission || 'rhel-link');
     const current = store.data.current;
     if (current?.mode === 'vm' && !current.finished) { store.abandon(current.attempt); if (ctx.active?.mode === 'vm') ctx.active = null; }
     closeDialog(); if (ctx.ui.page === 'mission' && !ctx.active) go('watch'); toast('Isolated lab cleaned up.');
