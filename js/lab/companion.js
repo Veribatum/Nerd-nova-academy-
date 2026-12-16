@@ -7,10 +7,17 @@ export function liveLabState(companion, attempt, now = Date.now()) {
   return lab.expiresAt * 1000 <= now ? 'expired' : 'active';
 }
 
-export function validVMReceipt(data, attempt) {
-  const checks = ['linkUp', 'addressCorrect', 'routePresent', 'peerReachable', 'protectedUnchanged'];
+export function validVMReceipt(data, attempt, mission = 'rhel-link') {
+  const required = {
+    'rhel-link': ['linkUp','addressCorrect','routePresent','peerReachable','protectedUnchanged'],
+    route: ['localGateway','specificRoute','remoteReachable','defaultPreserved','protectedUnchanged'],
+    arp: ['peerReachable','neighborCorrect','protectedUnchanged'],
+    'config-hosts': ['backupPreserved','hostsMapping','localhostPreserved','nameResolved','peerReachable','protectedUnchanged']
+  };
+  const checks = required[mission];
+  if (!checks) return false;
   return !!(attempt && data?.verified === true && data.active === true && data.target === 'nova-academy' &&
-    data.mission === 'rhel-link' && data.attempt === attempt && checks.every(k => data.checks?.[k] === true) &&
+    data.mission === mission && data.attempt === attempt && checks.every(k => data.checks?.[k] === true) &&
     typeof data.receipt === 'string' && /^[a-f0-9]{64}$/.test(data.receipt));
 }
 export class Companion extends EventTarget {
@@ -49,11 +56,12 @@ export class Companion extends EventTarget {
     this.token = data.token; try { this.storage.setItem('nova_lab_token', this.token); } catch {}
     await this.probe();
   }
-  async operate(op) {
+  async operate(op, mission = 'rhel-link') {
     if (!['deploy', 'verify', 'reset'].includes(op)) throw Error('Unsupported lab operation.');
-    const data = await this.request(`/lab/${op}`, 'POST', { mission: 'rhel-link' });
+    if (!['rhel-link','route','arp','config-hosts'].includes(mission)) throw Error('This mission has no installed VM backend.');
+    const data = await this.request(`/lab/${op}`, 'POST', { mission });
     if (op === 'deploy') {
-      if (!data.deployed || !data.active || data.target !== 'nova-academy' || typeof data.attempt !== 'string') throw Error('The VM did not confirm deployment.');
+      if (!data.deployed || !data.active || data.target !== 'nova-academy' || data.mission !== mission || typeof data.attempt !== 'string') throw Error('The VM did not confirm deployment.');
       this.attempt = data.attempt; this.lab = data;
     }
     if (op === 'reset') { this.attempt = ''; this.lab = null; }
