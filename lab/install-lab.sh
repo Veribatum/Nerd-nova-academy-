@@ -26,15 +26,45 @@ jamean ALL=(root) NOPASSWD: /usr/local/libexec/nerd-nova-lab status, \
     /usr/local/libexec/nerd-nova-lab deploy rhel-link, \
     /usr/local/libexec/nerd-nova-lab verify rhel-link, \
     /usr/local/libexec/nerd-nova-lab reset rhel-link, \
+    /usr/local/libexec/nerd-nova-lab deploy cam, \
+    /usr/local/libexec/nerd-nova-lab verify cam, \
+    /usr/local/libexec/nerd-nova-lab reset cam, \
+    /usr/local/libexec/nerd-nova-lab deploy switch-watch, \
+    /usr/local/libexec/nerd-nova-lab verify switch-watch, \
+    /usr/local/libexec/nerd-nova-lab reset switch-watch, \
     /usr/local/libexec/nerd-nova-lab deploy route, \
     /usr/local/libexec/nerd-nova-lab verify route, \
     /usr/local/libexec/nerd-nova-lab reset route, \
+    /usr/local/libexec/nerd-nova-lab deploy ovs-island, \
+    /usr/local/libexec/nerd-nova-lab verify ovs-island, \
+    /usr/local/libexec/nerd-nova-lab reset ovs-island, \
+    /usr/local/libexec/nerd-nova-lab deploy service-watch, \
+    /usr/local/libexec/nerd-nova-lab verify service-watch, \
+    /usr/local/libexec/nerd-nova-lab reset service-watch, \
     /usr/local/libexec/nerd-nova-lab deploy arp, \
     /usr/local/libexec/nerd-nova-lab verify arp, \
     /usr/local/libexec/nerd-nova-lab reset arp, \
+    /usr/local/libexec/nerd-nova-lab deploy nova-wifi, \
+    /usr/local/libexec/nerd-nova-lab verify nova-wifi, \
+    /usr/local/libexec/nerd-nova-lab reset nova-wifi, \
+    /usr/local/libexec/nerd-nova-lab deploy sylvanas-wifi, \
+    /usr/local/libexec/nerd-nova-lab verify sylvanas-wifi, \
+    /usr/local/libexec/nerd-nova-lab reset sylvanas-wifi, \
+    /usr/local/libexec/nerd-nova-lab deploy samus-wifi, \
+    /usr/local/libexec/nerd-nova-lab verify samus-wifi, \
+    /usr/local/libexec/nerd-nova-lab reset samus-wifi, \
+    /usr/local/libexec/nerd-nova-lab deploy jenny-wifi, \
+    /usr/local/libexec/nerd-nova-lab verify jenny-wifi, \
+    /usr/local/libexec/nerd-nova-lab reset jenny-wifi, \
     /usr/local/libexec/nerd-nova-lab deploy config-hosts, \
     /usr/local/libexec/nerd-nova-lab verify config-hosts, \
-    /usr/local/libexec/nerd-nova-lab reset config-hosts
+    /usr/local/libexec/nerd-nova-lab reset config-hosts, \
+    /usr/local/libexec/nerd-nova-lab deploy config-profile, \
+    /usr/local/libexec/nerd-nova-lab verify config-profile, \
+    /usr/local/libexec/nerd-nova-lab reset config-profile, \
+    /usr/local/libexec/nerd-nova-lab deploy config-endpoint, \
+    /usr/local/libexec/nerd-nova-lab verify config-endpoint, \
+    /usr/local/libexec/nerd-nova-lab reset config-endpoint
 RULE
 chmod 440 /etc/sudoers.d/nerd-nova
 visudo -cf /etc/sudoers.d/nerd-nova
@@ -67,6 +97,22 @@ Unit=nerd-nova-recovery.service
 [Install]
 WantedBy=timers.target
 TIMER
+cat > /etc/systemd/system/nerd-nova-telemetry.service <<'TELEMETRY'
+[Unit]
+Description=Nerd Nova isolated telemetry configuration practice
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/cat /var/lib/nerd-nova-exercise/telemetry.cfg
+RemainAfterExit=yes
+TELEMETRY
+cat > /etc/systemd/system/nerd-nova-relay.service <<'RELAY'
+[Unit]
+Description=Nerd Nova isolated application endpoint practice
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/cat /var/lib/nerd-nova-exercise/relay.conf
+RemainAfterExit=yes
+RELAY
 systemctl daemon-reload
 systemctl enable --now nerd-nova-recovery.timer
 /usr/local/libexec/nerd-nova-lab status
