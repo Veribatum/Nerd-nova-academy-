@@ -48,7 +48,7 @@ function Invoke-AcademyLab([string]$Operation, [string]$KeyPath, [string]$Missio
     $ssh = Join-Path $env:WINDIR 'System32\OpenSSH\ssh.exe'
     if (-not (Test-Path $ssh)) { throw 'Windows OpenSSH Client is required.' }
     if (-not (Test-Path $KeyPath)) { throw 'Run setup-lab.bat once to enroll this VM.' }
-    if (@('rhel-link','route','arp','config-hosts') -cnotcontains $Mission) { throw 'Unsupported VM mission.' }
+    if (@('rhel-link','cam','switch-watch','route','ovs-island','service-watch','arp','nova-wifi','sylvanas-wifi','samus-wifi','jenny-wifi','config-hosts','config-profile','config-endpoint') -cnotcontains $Mission) { throw 'Unsupported VM mission.' }
     $remoteCommand = if ($Operation -ceq 'status') { 'academy status' } else { "academy $Operation $Mission" }
     $result = Invoke-AcademyProcess $ssh @('-T', '-p', '2224', '-i', $KeyPath, '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=5', 'jamean@127.0.0.1', $remoteCommand)
     if ($result.ExitCode -eq 255) {
@@ -115,7 +115,7 @@ function Get-AcademyRoute([string]$Method, [string]$Path, [string]$HostHeader,
     if (($op -ceq 'status' -and $Method -cne 'GET') -or ($op -cne 'status' -and $Method -cne 'POST')) { $reply.Status = 405; return $reply }
     if ($op -cne 'status') {
         try { $inputData = $Body | ConvertFrom-Json } catch { $reply.Status = 400; return $reply }
-        if (-not $inputData -or -not $inputData.PSObject.Properties['mission'] -or (@('rhel-link','route','arp','config-hosts') -cnotcontains [string]$inputData.mission) -or @($inputData.PSObject.Properties).Count -ne 1) {
+        if (-not $inputData -or -not $inputData.PSObject.Properties['mission'] -or (@('rhel-link','cam','switch-watch','route','ovs-island','service-watch','arp','nova-wifi','sylvanas-wifi','samus-wifi','jenny-wifi','config-hosts','config-profile','config-endpoint') -cnotcontains [string]$inputData.mission) -or @($inputData.PSObject.Properties).Count -ne 1) {
             $reply.Status = 400; $reply.Data = @{ error = 'Only listed isolated VM missions are authorized.' }; return $reply
         }
     }
