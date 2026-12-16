@@ -52,7 +52,7 @@ function missionVmConnection(ctx, mission) {
   const active = c.lab?.active;
   const state = ready ? 'CONNECTED / READY' : paired ? 'VM OFFLINE' : c.vm?.running ? 'VM RUNNING / PAIRING NEEDED' : 'NOT CONNECTED';
   const extra = active ? ` · Active lab: ${h(c.lab.mission || 'unknown')}` : '';
-  return `<div class="notice" role="status" style="margin-top:14px"><div class="eyebrow">VEHICLE NODE / VM CONNECTION</div><p><b>${state}</b>${extra}</p><div class="dialog-actions"><button class="button secondary" data-action="lab-dialog">${icon('network',17)} Connect / manage VM</button><button class="button ghost" data-action="probe">${icon('refresh-cw',16)} Check connection</button></div></div>`;
+  return `<div class="notice" role="status" style="margin-top:14px"><div class="eyebrow">VEHICLE NODE / VM CONNECTION</div><p><b>${state}</b>${extra}</p><div class="dialog-actions"><button class="button secondary" data-action="lab-dialog">${icon('network',17)} Connect / manage VM</button><button class="button ghost" data-action="probe-inline">${icon('refresh-cw',16)} Check connection</button></div></div>`;
 }
 export function briefing(ctx, m) {
   const crew = crewForMission(m);
