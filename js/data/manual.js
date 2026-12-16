@@ -68,7 +68,7 @@ export const MANUAL = [
     sections: [
       ['Physical evidence', 'show interfaces gigabitEthernet 0/7', 'Read status, line protocol, negotiated speed/duplex and error counters. Increasing CRC errors support a link-quality investigation; zero CRC errors do not prove the whole path.'],
       ['Layer 2 membership', 'show vlan brief\nshow interfaces gigabitEthernet 0/7 switchport', 'Confirm operational access/trunk mode and membership against the approved diagram. Commands vary by switch model and software.'],
-      ['One controlled repair', 'configure terminal\ninterface gigabitEthernet 0/7\nswitchport access vlan 20\nend', 'This example selects one synthetic access port and assigns the approved VLAN. It is not a blanket production prescription. Verify traffic before saving.'],
+      ['One controlled repair', 'configure terminal\ninterface gigabitEthernet 0/7\nswitchport access vlan 20\nend', 'This example selects one access port and assigns the approved VLAN. It is not a blanket production prescription. Verify traffic before saving.'],
       ['Persistence', 'write memory', 'Running configuration and startup configuration have different jobs. Verify the repair, then preserve it.']
     ], url: 'https://www.cisco.com/c/en/us/support/switches/catalyst-9000-series-switches/series.html' },
   { id: 'ovs', title: 'Open vSwitch / Trace the bridge', icon: 'link',
@@ -76,7 +76,7 @@ export const MANUAL = [
     sections: [
       ['Inventory', 'ovs-vsctl show\novs-vsctl list-br\novs-vsctl list-ports br-lab', 'Compare bridges, ports and interfaces with the lab diagram. A port can contain one interface or multiple bonded interfaces.'],
       ['Host perspective', 'ip -br link', 'This shows Linux interfaces. It does not replace the OVS database’s membership view.'],
-      ['Restore the attachment', 'sudo ovs-vsctl add-port br-lab tap-sensor', 'In the Academy scenario, the existing synthetic tap belongs to br-lab. The management bridge stays separate.']
+      ['Restore the attachment', 'sudo ovs-vsctl add-port br-lab tap-sensor', 'the existing sensor tap belongs to br-lab. The management bridge stays separate.']
     ], url: 'https://www.openvswitch.org/support/dist-docs/ovs-vsctl.8.html' },
   { id: 'packets', title: 'Wireshark / Ask a packet', icon: 'radio',
     lead: 'A capture answers questions at the point where it was collected. Always keep the observation point in mind.',
@@ -98,6 +98,6 @@ export const MANUAL = [
       ['Write a useful hypothesis', 'Observation: peer ping fails; interface is DOWN.\nHypothesis: administrative link state prevents egress.\nTest: bring only the training link UP and repeat peer test.', 'A useful hypothesis predicts an observable result and limits what you change.'],
       ['OSI as a tool', '1 Physical → 2 Data link → 3 Network → 4 Transport\n5 Session → 6 Presentation → 7 Application', 'Use layers to organize evidence. They are not a rule that every incident requires seven separate fixes.'],
       ['After action', 'What failed? What proved it? What changed? What verified recovery?', 'Record the reasoning, not only the command that happened to work.'],
-      ['Python alongside the watch', 'Parse a synthetic log → summarize failures → report evidence', 'Continue your separate VS Code Python lessons. Academy’s mission definitions and verifiers are modular so a later Python track can reuse progression without resetting it.']
+      ['Python alongside the watch', 'Parse a sample log → summarize failures → report evidence', 'Continue your separate VS Code Python lessons. Academy’s mission definitions and verifiers are modular so a later Python track can reuse progression without resetting it.']
     ] }
 ];
