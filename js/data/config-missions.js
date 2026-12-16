@@ -1,7 +1,7 @@
 const shared = {
   track:'RHEL', level:'Technician', minutes:'12–18', skills:['Linux','Networking'], xp:350,
   parameters:'Browser-only RHEL configuration lab · Vim basics trainer · isolated lab addresses · backup and diff required',
-  tools:['RHEL terminal','Vim basics trainer','Simulated filesystem','Backup and diff','Interactive topology'],
+  tools:['RHEL terminal','Vim basics trainer','Configuration filesystem','Backup and diff','Interactive topology'],
   objectives:['Inspect the fault and preserve the original file','Edit, save and compare a justified configuration change','Apply where required and verify the resulting behavior']
 };
 const editHelp='In Vim: i enters Insert mode; Escape returns to Normal mode. Type :wq and Enter to save and quit, or :q! to discard unsaved edits. Phone controls provide the same mode transitions.';
