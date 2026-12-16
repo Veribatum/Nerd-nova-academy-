@@ -49,7 +49,7 @@ export const MISSIONS = [
     situation: 'Local console traffic works, but a test service at the surface relay never responds. The node has more than one route; a blanket default-route change would affect other traffic.',
     intel: ['Local interface: enp0s8, 198.51.100.10/24.', 'Approved surface-relay gateway: 198.51.100.1.', 'Surface-relay test target: 203.0.113.20 in 203.0.113.0/24.'],
     orders: 'Inspect the route actually selected for the shore target. Repair only the incorrect specific route and verify the local and remote paths.',
-    parameters: 'One static-route fault · keep the default route · fictional documentation addresses',
+    parameters: 'One static-route fault · keep the default route · designated relay test addresses',
     tools: ['Linux routing table', 'ip route get', 'ping', 'Topology inspector'],
     objectives: ['Identify the selected route', 'Correct the shore network next hop', 'Verify local gateway and shore target'],
     nova: 'The route table is a set of instructions, not a wish list. Ask Linux where it would send the packet. Then we can argue with facts.',
