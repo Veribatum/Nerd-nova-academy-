@@ -22,7 +22,19 @@ chmod 644 /etc/nerd-nova/target.json
 install -o root -g root -m 755 "$base/academy-lab.py" /usr/local/libexec/nerd-nova-lab
 install -o root -g root -m 755 "$base/academy-gateway" /usr/local/libexec/nerd-nova-gateway
 cat > /etc/sudoers.d/nerd-nova <<'RULE'
-jamean ALL=(root) NOPASSWD: /usr/local/libexec/nerd-nova-lab status, /usr/local/libexec/nerd-nova-lab deploy, /usr/local/libexec/nerd-nova-lab verify, /usr/local/libexec/nerd-nova-lab reset
+jamean ALL=(root) NOPASSWD: /usr/local/libexec/nerd-nova-lab status, \
+    /usr/local/libexec/nerd-nova-lab deploy rhel-link, \
+    /usr/local/libexec/nerd-nova-lab verify rhel-link, \
+    /usr/local/libexec/nerd-nova-lab reset rhel-link, \
+    /usr/local/libexec/nerd-nova-lab deploy route, \
+    /usr/local/libexec/nerd-nova-lab verify route, \
+    /usr/local/libexec/nerd-nova-lab reset route, \
+    /usr/local/libexec/nerd-nova-lab deploy arp, \
+    /usr/local/libexec/nerd-nova-lab verify arp, \
+    /usr/local/libexec/nerd-nova-lab reset arp, \
+    /usr/local/libexec/nerd-nova-lab deploy config-hosts, \
+    /usr/local/libexec/nerd-nova-lab verify config-hosts, \
+    /usr/local/libexec/nerd-nova-lab reset config-hosts
 RULE
 chmod 440 /etc/sudoers.d/nerd-nova
 visudo -cf /etc/sudoers.d/nerd-nova
