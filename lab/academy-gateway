@@ -1,20 +1,50 @@
 #!/bin/bash
-# Exact fixed mission command dispatcher; no eval, dynamic shell or arbitrary arguments.
+# Fixed mission dispatcher. No dynamic command, path or argument from the browser.
 set -eu
 case "${SSH_ORIGINAL_COMMAND:-}" in
   'academy status') op=status; mission='' ;;
   'academy deploy rhel-link') op=deploy; mission=rhel-link ;;
   'academy verify rhel-link') op=verify; mission=rhel-link ;;
   'academy reset rhel-link') op=reset; mission=rhel-link ;;
+  'academy deploy cam') op=deploy; mission=cam ;;
+  'academy verify cam') op=verify; mission=cam ;;
+  'academy reset cam') op=reset; mission=cam ;;
+  'academy deploy switch-watch') op=deploy; mission=switch-watch ;;
+  'academy verify switch-watch') op=verify; mission=switch-watch ;;
+  'academy reset switch-watch') op=reset; mission=switch-watch ;;
   'academy deploy route') op=deploy; mission=route ;;
   'academy verify route') op=verify; mission=route ;;
   'academy reset route') op=reset; mission=route ;;
+  'academy deploy ovs-island') op=deploy; mission=ovs-island ;;
+  'academy verify ovs-island') op=verify; mission=ovs-island ;;
+  'academy reset ovs-island') op=reset; mission=ovs-island ;;
+  'academy deploy service-watch') op=deploy; mission=service-watch ;;
+  'academy verify service-watch') op=verify; mission=service-watch ;;
+  'academy reset service-watch') op=reset; mission=service-watch ;;
   'academy deploy arp') op=deploy; mission=arp ;;
   'academy verify arp') op=verify; mission=arp ;;
   'academy reset arp') op=reset; mission=arp ;;
+  'academy deploy nova-wifi') op=deploy; mission=nova-wifi ;;
+  'academy verify nova-wifi') op=verify; mission=nova-wifi ;;
+  'academy reset nova-wifi') op=reset; mission=nova-wifi ;;
+  'academy deploy sylvanas-wifi') op=deploy; mission=sylvanas-wifi ;;
+  'academy verify sylvanas-wifi') op=verify; mission=sylvanas-wifi ;;
+  'academy reset sylvanas-wifi') op=reset; mission=sylvanas-wifi ;;
+  'academy deploy samus-wifi') op=deploy; mission=samus-wifi ;;
+  'academy verify samus-wifi') op=verify; mission=samus-wifi ;;
+  'academy reset samus-wifi') op=reset; mission=samus-wifi ;;
+  'academy deploy jenny-wifi') op=deploy; mission=jenny-wifi ;;
+  'academy verify jenny-wifi') op=verify; mission=jenny-wifi ;;
+  'academy reset jenny-wifi') op=reset; mission=jenny-wifi ;;
   'academy deploy config-hosts') op=deploy; mission=config-hosts ;;
   'academy verify config-hosts') op=verify; mission=config-hosts ;;
   'academy reset config-hosts') op=reset; mission=config-hosts ;;
+  'academy deploy config-profile') op=deploy; mission=config-profile ;;
+  'academy verify config-profile') op=verify; mission=config-profile ;;
+  'academy reset config-profile') op=reset; mission=config-profile ;;
+  'academy deploy config-endpoint') op=deploy; mission=config-endpoint ;;
+  'academy verify config-endpoint') op=verify; mission=config-endpoint ;;
+  'academy reset config-endpoint') op=reset; mission=config-endpoint ;;
   *) printf '%s\n' '{"error":"Operation not authorized","verified":false}'; exit 1 ;;
 esac
 if [[ $op == status ]]; then
