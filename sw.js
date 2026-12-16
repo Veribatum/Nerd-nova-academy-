@@ -1,7 +1,7 @@
-// Nerd Nova Academy offline browser workstation, v1.4.19.
+// Nerd Nova Academy offline browser workstation, v1.4.22.
 // The browser simulation and saved local progress remain available offline.
 // Real VM verification, external docs, and cloud sync require their respective connections.
-const CACHE = 'nerd-nova-academy-offline-v1.4.19';
+const CACHE = 'nerd-nova-academy-offline-v1.4.22';
 const CORE = [
   './', './index.html', './css/academy.css',
   './js/app.js', './js/core/marine-hub.js', './js/core/progress.js',
