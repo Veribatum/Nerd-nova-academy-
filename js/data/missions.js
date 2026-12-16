@@ -110,7 +110,7 @@ const voices = {
   'service-watch': 'The service has already logged its objection. Read the journal, inspect the account and permissions, then repair the cause. My appreciation will be considerably less formal.',
   arp: 'A new camera with the old address. The console appears attached to a memory. Compare the actual MAC evidence, Captain. Nostalgia is not a network protocol.'
 };
-for (const mission of MISSIONS) { mission.crew ||= owners[mission.id] || 'nova'; if (voices[mission.id]) mission.nova = voices[mission.id]; }
+for (const mission of MISSIONS) { mission.crew ||= owners[mission.id] || 'nova'; if (voices[mission.id]) mission.nova = voices[mission.id]; if (['rhel-link','route','arp','config-hosts'].includes(mission.id)) { mission.vm = true; mission.vmXp ||= mission.xp + 150; } }
 export const missionById = id => MISSIONS.find(m => m.id === id);
 export const RANKS = ['WATCHSTANDER', 'TECHNICIAN', 'SPECIALIST', 'SYSTEMS ENGINEER', 'WATCH CHIEF', 'NOVA ELITE'];
 export const rankFor = xp => Math.min(RANKS.length - 1, Math.floor(xp / 500));
