@@ -86,6 +86,6 @@ export function wifiEquipment(s) {
   return [
     { id: 'control', name: 'Crew terminal', type: 'wlp2s0 / WI-FI', status: w.radio && w.connected ? 'ASSOCIATED' : 'UNAVAILABLE', detail: `Radio: ${w.radio ? 'enabled' : 'disabled'}\nSSID: ${w.connected ? w.ssid : 'none'}\nProfile DNS: ${w.dnsSaved}\nApplied DNS: ${w.dnsApplied}\nSaved band: ${w.bandSaved}\nActive band: ${w.bandApplied === 'a' ? '5 GHz' : '2.4 GHz'}` },
     { id: 'ap', name: 'Crew access point', type: 'DUAL-BAND / WPA2', status: 'UP', detail: 'Approved SSID: Rapscallion-Crew\n2.4 GHz channel 1: signal 42\n5 GHz channel 36: signal 92\nGuest network is isolated. No access-point repair is needed.' },
-    { id: 'peer', name: 'Ship services', type: 'DNS / FLIGHT DATA', status: 'UP', detail: 'Crew gateway: 192.0.2.1\nApproved resolver: 192.0.2.53\nArchive: 203.0.113.25\narchive.rapscallion.test\nAll addresses and frames are fictional.' }
+    { id: 'peer', name: 'Ship services', type: 'DNS / FLIGHT DATA', status: 'UP', detail: 'Crew gateway: 192.0.2.1\nApproved resolver: 192.0.2.53\nArchive: 203.0.113.25\narchive.rapscallion.test' }
   ];
 }
