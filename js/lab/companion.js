@@ -12,7 +12,17 @@ export function validVMReceipt(data, attempt, mission = 'rhel-link') {
     'rhel-link': ['linkUp','addressCorrect','routePresent','peerReachable','protectedUnchanged'],
     route: ['localGateway','specificRoute','remoteReachable','defaultPreserved','protectedUnchanged'],
     arp: ['peerReachable','neighborCorrect','protectedUnchanged'],
-    'config-hosts': ['backupPreserved','hostsMapping','localhostPreserved','nameResolved','peerReachable','protectedUnchanged']
+    'config-hosts': ['backupPreserved','hostsMapping','localhostPreserved','nameResolved','peerReachable','protectedUnchanged'],
+    cam: ['destinationPort','cameraVlan','networkReachable','protectedUnchanged'],
+    'switch-watch': ['bridgePortAttached','accessVlan20','protectedUnchanged'],
+    'ovs-island': ['sensorPortAttached','protectedUnchanged'],
+    'service-watch': ['securePermissions','serviceActive','networkReachable','protectedUnchanged'],
+    'nova-wifi': ['approvedDnsSaved','approvedDnsApplied','clientLink','protectedUnchanged'],
+    'sylvanas-wifi': ['virtualRadioUp','clientLink','protectedUnchanged'],
+    'samus-wifi': ['crewProfileSaved','crewProfileActive','clientLink','protectedUnchanged'],
+    'jenny-wifi': ['approvedBandSaved','approvedBandActive','clientLink','protectedUnchanged'],
+    'config-profile': ['profileSaved','addressApplied','clientLink','protectedUnchanged'],
+    'config-endpoint': ['endpointCorrect','portPreserved','modePreserved','serviceActive','relayReachable','protectedUnchanged']
   };
   const checks = required[mission];
   if (!checks) return false;
@@ -58,7 +68,7 @@ export class Companion extends EventTarget {
   }
   async operate(op, mission = 'rhel-link') {
     if (!['deploy', 'verify', 'reset'].includes(op)) throw Error('Unsupported lab operation.');
-    if (!['rhel-link','route','arp','config-hosts'].includes(mission)) throw Error('This mission has no installed VM backend.');
+    if (!['rhel-link','cam','switch-watch','route','ovs-island','service-watch','arp','nova-wifi','sylvanas-wifi','samus-wifi','jenny-wifi','config-hosts','config-profile','config-endpoint'].includes(mission)) throw Error('This mission has no installed VM backend.');
     const data = await this.request(`/lab/${op}`, 'POST', { mission });
     if (op === 'deploy') {
       if (!data.deployed || !data.active || data.target !== 'nova-academy' || data.mission !== mission || typeof data.attempt !== 'string') throw Error('The VM did not confirm deployment.');
