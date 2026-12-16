@@ -206,7 +206,17 @@ async function verify() {
     const anticipated = { ...store.data, completed: [...new Set([...store.data.completed, mission.id])] };
     const newPhotos = GALLERY.filter(g => photoUnlocked(g, anticipated) && !photoUnlocked(g, store.data)).map(g => g.id);
     const earned = store.finish(active.attempt, mission.id, active.mode, active.mode === 'vm' ? mission.vmXp : mission.xp, mission.skills, evidence, hints === 0, newPhotos);
-    active.finished = true; ctx.ui.awarded = earned; go(`debrief/${mission.id}`); toast('Repair verified. Your service record is saved.');
+    active.finished = true; ctx.ui.awarded = earned; go(`debrief/${mission.id}`);
+    // Preserve the verified receipt, XP, and AAR before touching the isolated VM lab.
+    if (active.mode === 'vm') {
+      try {
+        const cleared = await companion.operate('reset', mission.id);
+        if (cleared.reset !== true || cleared.active !== false) throw Error('The Vehicle Node did not confirm the lab was cleared.');
+        toast('Repair verified. Progress saved and isolated VM lab cleared for the next operation.');
+      } catch (error) {
+        toast(`Mission completed and progress saved, but automatic VM cleanup failed: ${error.message}. Use Lab Connection to reset the isolated lab.`);
+      }
+    } else toast('Repair verified. Your service record is saved.');
     // Hash navigation clears transient checks; the AAR also reads saved evidence.
   });
 }
