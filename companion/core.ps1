@@ -43,12 +43,12 @@ function Get-AcademyVMStatus([string]$VBox) {
     foreach ($line in ($result.Output -split "`n")) { if ($line -match '^VMState="([^"]+)"') { $state = $Matches[1] } }
     return @{ connected = $true; vm = 'RHEL 9.8 Vehicle Node'; state = $state; running = ($state -eq 'running'); mode = 'restricted-lab' }
 }
-function Invoke-AcademyLab([string]$Operation, [string]$KeyPath) {
+function Invoke-AcademyLab([string]$Operation, [string]$KeyPath, [string]$Mission = 'rhel-link') {
     if (@('status', 'deploy', 'verify', 'reset') -cnotcontains $Operation) { throw 'Operation not authorized.' }
     $ssh = Join-Path $env:WINDIR 'System32\OpenSSH\ssh.exe'
     if (-not (Test-Path $ssh)) { throw 'Windows OpenSSH Client is required.' }
     if (-not (Test-Path $KeyPath)) { throw 'Run setup-lab.bat once to enroll this VM.' }
-    $result = Invoke-AcademyProcess $ssh @('-T', '-p', '2224', '-i', $KeyPath, '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=5', 'jamean@127.0.0.1', "academy $Operation")
+    $result = Invoke-AcademyProcess $ssh @('-T', '-p', '2224', '-i', $KeyPath, '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=5', 'jamean@127.0.0.1', "academy $Operation $Mission")
     if ($result.ExitCode -eq 255) {
         if ($result.ErrorText -match 'Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED') {
             throw 'SSH host key verification failed for nova-academy. Check the saved host key against the Vehicle Node before reconnecting.'
@@ -113,11 +113,11 @@ function Get-AcademyRoute([string]$Method, [string]$Path, [string]$HostHeader,
     if (($op -ceq 'status' -and $Method -cne 'GET') -or ($op -cne 'status' -and $Method -cne 'POST')) { $reply.Status = 405; return $reply }
     if ($op -cne 'status') {
         try { $inputData = $Body | ConvertFrom-Json } catch { $reply.Status = 400; return $reply }
-        if (-not $inputData -or -not $inputData.PSObject.Properties['mission'] -or $inputData.mission -cne 'rhel-link' -or @($inputData.PSObject.Properties).Count -ne 1) {
-            $reply.Status = 400; $reply.Data = @{ error = 'Only the fixed rhel-link mission is authorized.' }; return $reply
+        if (-not $inputData -or -not $inputData.PSObject.Properties['mission'] -or (@('rhel-link','route','arp','config-hosts') -cnotcontains [string]$inputData.mission) -or @($inputData.PSObject.Properties).Count -ne 1) {
+            $reply.Status = 400; $reply.Data = @{ error = 'Only listed isolated VM missions are authorized.' }; return $reply
         }
     }
-    try { $reply.Data = Invoke-AcademyLab $op $Session.KeyPath }
+    try { $reply.Data = Invoke-AcademyLab $op $Session.KeyPath $(if ($op -ceq 'status') { 'rhel-link' } else { [string]$inputData.mission }) }
     catch { $reply.Status = 503; $reply.Data = @{ error = $_.Exception.Message; verified = $false } }
     return $reply
 }
