@@ -5,6 +5,8 @@ Only two owned namespaces are mutated. The VM's real NICs are read-only.
 Installer binds execution to this VM's machine-id AND nova-academy hostname.
 """
 import fcntl
+import pwd
+import re
 import hashlib
 import json
 import os
@@ -19,7 +21,20 @@ import uuid
 ROOT = Path('/var/lib/nerd-nova')
 MARKER = Path('/etc/nerd-nova/target.json')
 NAMES = ('nn-academy', 'nn-peer')
-MISSIONS = ('rhel-link', 'route', 'arp', 'config-hosts')
+MISSIONS = ('rhel-link', 'cam', 'switch-watch', 'route', 'ovs-island',
+            'service-watch', 'arp', 'nova-wifi', 'sylvanas-wifi',
+            'samus-wifi', 'jenny-wifi', 'config-hosts',
+            'config-profile', 'config-endpoint')
+WORK = Path('/var/lib/nerd-nova-exercise')
+FILES = {
+    'cam': ('camera.ini', 'destination_port=5600\\nvlan=10\\n'),
+    'service-watch': ('telemetry.cfg', 'sensor=enabled\\nmode=receive\\n'),
+    'nova-wifi': ('resolver.ini', 'saved_dns=192.0.2.54\\nactive_dns=192.0.2.54\\n'),
+    'samus-wifi': ('wireless-profile.ini', 'ssid=Rapscallion-Guest\\nactive_ssid=Rapscallion-Guest\\n'),
+    'jenny-wifi': ('radio-band.ini', 'saved_band=bg\\nactive_band=bg\\n'),
+    'config-profile': ('relay.nmconnection', '[ipv4]\\nmethod=manual\\naddress1=198.51.100.99/24\\n'),
+    'config-endpoint': ('relay.conf', 'port=8042\\nmode=receive\\nupstream=192.0.2.99\\n'),
+}
 HOSTS_DIR = Path('/etc/netns/nn-academy')
 IP = '/usr/sbin/ip'
 if not Path(IP).exists():
@@ -56,6 +71,95 @@ def save_state(data):
         file.flush()
         os.fsync(file.fileno())
     os.replace(str(temp), str(STATE))
+
+
+def workspace():
+    """Root-owned directory with student-editable files; no browser-supplied paths."""
+    if WORK.is_symlink():
+        raise RuntimeError('Unsafe lesson workspace.')
+    if not WORK.exists():
+        WORK.mkdir(mode=0o1775)
+        os.chown(WORK, 0, pwd.getpwnam('jamean').pw_gid)
+        WORK.chmod(0o1775)
+    info = WORK.stat()
+    if info.st_uid != 0 or info.st_mode & 0o002:
+        raise RuntimeError('Unsafe workspace permissions.')
+    return WORK
+
+
+def lesson_file(mission):
+    filename, initial = FILES[mission]
+    base = workspace()
+    target = base / filename
+    if target.exists() or target.is_symlink():
+        raise RuntimeError('Previous exercise file requires cleanup before deployment.')
+    fd = os.open(str(target), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
+    with os.fdopen(fd, 'w') as file:
+        file.write(initial)
+        file.flush()
+        os.fchown(file.fileno(), pwd.getpwnam('jamean').pw_uid,
+                  pwd.getpwnam('jamean').pw_gid)
+    return target
+
+
+def read_lesson(mission):
+    path = WORK / FILES[mission][0]
+    if path.is_symlink() or not path.is_file():
+        return {}
+    if path.stat().st_size > 4096:
+        return {}
+    values = {}
+    for line in path.read_text().splitlines():
+        if '=' in line and not line.strip().startswith('#'):
+            key, value = line.split('=', 1)
+            values[key.strip()] = value.strip()
+    return values
+
+
+def lesson_checks(mission):
+    values = read_lesson(mission)
+    live = ip('netns', 'exec', NAMES[0], '/usr/bin/ping', '-c', '2',
+              '-W', '1', '192.0.2.9', ok=True).returncode == 0
+    if mission == 'cam':
+        return {'destinationPort': values.get('destination_port') == '5700',
+                'cameraVlan': values.get('vlan') == '10',
+                'networkReachable': live}
+    if mission == 'service-watch':
+        mode = (WORK / FILES[mission][0]).stat().st_mode & 0o777 if values else 0
+        running = run('/usr/bin/systemctl', 'is-active',
+                      'nerd-nova-telemetry.service', ok=True).stdout.strip() == 'active'
+        return {'securePermissions': mode == 0o640, 'serviceActive': running,
+                'networkReachable': live}
+    if mission == 'nova-wifi':
+        return {'approvedDnsSaved': values.get('saved_dns') == '192.0.2.53',
+                'approvedDnsApplied': values.get('active_dns') == '192.0.2.53',
+                'clientLink': live}
+    if mission == 'samus-wifi':
+        return {'crewProfileSaved': values.get('ssid') == 'Rapscallion-Crew',
+                'crewProfileActive': values.get('active_ssid') == 'Rapscallion-Crew',
+                'clientLink': live}
+    if mission == 'jenny-wifi':
+        return {'approvedBandSaved': values.get('saved_band') == 'a',
+                'approvedBandActive': values.get('active_band') == 'a',
+                'clientLink': live}
+    if mission == 'config-profile':
+        addr = ip('-n', NAMES[0], '-j', 'address', 'show', 'dev', 'lab0', ok=True)
+        addresses = json.loads(addr.stdout) if not addr.returncode else []
+        applied = any(v.get('local') == '198.51.100.10' and v.get('prefixlen') == 24
+                      for item in addresses for v in item.get('addr_info', []))
+        return {'profileSaved': values.get('address1') == '198.51.100.10/24'
+                and values.get('method') == 'manual',
+                'addressApplied': applied, 'clientLink': live}
+    if mission == 'config-endpoint':
+        relay = ip('netns', 'exec', NAMES[0], '/usr/bin/ping', '-c', '2',
+                   '-W', '1', '192.0.2.42', ok=True).returncode == 0
+        running = run('/usr/bin/systemctl', 'is-active',
+                      'nerd-nova-relay.service', ok=True).stdout.strip() == 'active'
+        return {'endpointCorrect': values.get('upstream') == '192.0.2.42',
+                'portPreserved': values.get('port') == '8042',
+                'modePreserved': values.get('mode') == 'receive',
+                'serviceActive': running, 'relayReachable': relay}
+    return {'clientLink': live}
 
 
 def namespace_names():
@@ -122,6 +226,18 @@ def reset(reason='operator-reset'):
             # Do not kill terminals or other user processes. Deleting the name
             # disconnects it from future missions; the kernel reaps it on exit.
             ip('netns', 'delete', name)
+    if data.get('mission') in ('service-watch','config-endpoint'):
+        unit = 'nerd-nova-telemetry.service' if data['mission'] == 'service-watch' else 'nerd-nova-relay.service'
+        run('/usr/bin/systemctl', 'stop', unit, ok=True)
+    if data.get('mission') == 'ovs-island':
+        ovs = '/usr/bin/ovs-vsctl'
+        if Path(ovs).exists():
+            run(ovs, '--if-exists', 'del-br', 'nn-br-lab', ok=True)
+        ip('link', 'delete', 'nn-tap-sensor', ok=True)
+    if data.get('mission') in FILES:
+        target = WORK / FILES[data['mission']][0]
+        if target.exists() or target.is_symlink():
+            target.unlink()
     if data.get('mission') == 'config-hosts':
         hosts = HOSTS_DIR / 'hosts'
         if hosts.exists() and not hosts.is_symlink():
@@ -149,6 +265,20 @@ def deploy(mission='rhel-link'):
             return dict(status(), deployed=True, resumed=True)
         else:
             raise RuntimeError('Another mission is deployed. Reset that isolated attempt first.')
+    if mission == 'ovs-island':
+        ovs = '/usr/bin/ovs-vsctl'
+        if not Path(ovs).is_file():
+            raise RuntimeError('This real OVS drill requires openvswitch and ovs-vsctl installed on the Vehicle Node.')
+        if run(ovs, 'br-exists', 'nn-br-lab', ok=True).returncode == 0:
+            raise RuntimeError('The reserved OVS bridge already exists; inspect it before deploying.')
+        if ip('link', 'show', 'nn-tap-sensor', ok=True).returncode == 0:
+            raise RuntimeError('The reserved tap-sensor device already exists.')
+    if mission == 'switch-watch' and not Path('/usr/sbin/bridge').is_file():
+        raise RuntimeError('Linux bridge tools are required on the Vehicle Node.')
+    if mission in FILES:
+        target = WORK / FILES[mission][0]
+        if target.exists() or target.is_symlink():
+            raise RuntimeError('The exercise file exists already. Reset the previous lesson first.')
     existing = namespace_names()
     if any(name in existing for name in NAMES):
         raise RuntimeError('A reserved namespace already exists without ownership. No changes made.')
@@ -183,6 +313,17 @@ def deploy(mission='rhel-link'):
             ip('-n', NAMES[1], 'addr', 'add', '203.0.113.20/32', 'dev', 'lo')
             ip('-n', NAMES[0], 'route', 'add', '203.0.113.0/24',
                'via', '198.51.100.254', 'dev', 'lab0', 'onlink')
+        elif mission == 'switch-watch':
+            ip('-n', NAMES[0], 'link', 'add', 'br-lab', 'type', 'bridge', 'vlan_filtering', '1')
+            ip('-n', NAMES[0], 'address', 'del', '192.0.2.10/30', 'dev', 'lab0')
+            ip('-n', NAMES[0], 'address', 'add', '192.0.2.10/30', 'dev', 'br-lab')
+            ip('-n', NAMES[0], 'link', 'set', 'lab0', 'master', 'br-lab')
+            ip('-n', NAMES[0], 'link', 'set', 'br-lab', 'up')
+            run('/usr/sbin/bridge', '-n', NAMES[0], 'vlan', 'add', 'dev',
+                'lab0', 'vid', '10', 'pvid', 'untagged')
+        elif mission == 'ovs-island':
+            ip('link', 'add', 'nn-tap-sensor', 'type', 'dummy')
+            run('/usr/bin/ovs-vsctl', '--may-exist', 'add-br', 'nn-br-lab')
         elif mission == 'arp':
             # Real kernel neighbor entry causes actual L2 peer loss until replaced.
             ip('-n', NAMES[0], 'neigh', 'replace', '192.0.2.9',
@@ -197,6 +338,14 @@ def deploy(mission='rhel-link'):
             ip('-n', NAMES[1], 'addr', 'add', '192.0.2.42/32', 'dev', 'lo')
             ip('-n', NAMES[0], 'route', 'add', '192.0.2.42/32',
                'via', '192.0.2.9', 'dev', 'lab0')
+        if mission in FILES:
+            lesson_file(mission)
+        if mission == 'sylvanas-wifi':
+            ip('-n', NAMES[0], 'link', 'set', 'lab0', 'down')
+        if mission in ('config-profile', 'config-endpoint'):
+            ip('-n', NAMES[1], 'addr', 'add', '192.0.2.42/32', 'dev', 'lo')
+        if mission == 'config-profile':
+            ip('-n', NAMES[0], 'addr', 'add', '198.51.100.99/24', 'dev', 'lab0')
         if digest(protected_state()) != data['protected_hash']:
             raise RuntimeError('Protected networking changed during deployment. Deployment cancelled.')
         return dict(status(), deployed=True, resumed=False)
@@ -248,6 +397,26 @@ def verify(mission='rhel-link'):
         checks = {'localGateway': local, 'specificRoute': correct,
                   'remoteReachable': remote, 'defaultPreserved': default_unchanged,
                   'protectedUnchanged': unchanged}
+    elif mission == 'switch-watch':
+        bridge = ip('-n', NAMES[0], '-j', 'link', 'show', 'dev', 'lab0', ok=True)
+        links = json.loads(bridge.stdout) if bridge.returncode == 0 else []
+        vlan = run('/usr/sbin/bridge', '-n', NAMES[0], 'vlan', 'show', 'dev', 'lab0', ok=True)
+        correct = bool(re.search(r'\\b20\\b.*PVID.*Untagged', vlan.stdout, re.I))
+        checks = {'bridgePortAttached': bool(links and links[0].get('master') == 'br-lab'),
+                  'accessVlan20': correct, 'protectedUnchanged': unchanged}
+    elif mission == 'ovs-island':
+        ports = run('/usr/bin/ovs-vsctl', 'list-ports', 'nn-br-lab', ok=True)
+        attached = ports.returncode == 0 and 'nn-tap-sensor' in ports.stdout.splitlines()
+        checks = {'sensorPortAttached': attached, 'protectedUnchanged': unchanged}
+    elif mission == 'sylvanas-wifi':
+        link = ip('-n', NAMES[0], '-j', 'link', 'show', 'dev', 'lab0', ok=True)
+        items = json.loads(link.stdout) if link.returncode == 0 else []
+        up = bool(items and 'UP' in items[0].get('flags', []))
+        live = ip('netns', 'exec', NAMES[0], '/usr/bin/ping', '-c', '3',
+                  '-W', '1', '192.0.2.9', ok=True).returncode == 0
+        checks = {'virtualRadioUp': up, 'clientLink': live, 'protectedUnchanged': unchanged}
+    elif mission in FILES:
+        checks = dict(lesson_checks(mission), protectedUnchanged=unchanged)
     elif mission == 'arp':
         peer_mac = ip('-n', NAMES[1], '-j', 'link', 'show', 'dev', 'lab0')
         mac = json.loads(peer_mac.stdout)[0]['address'].lower()
